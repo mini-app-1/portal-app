@@ -256,7 +256,7 @@ dialog h2{font-size:1.05rem;margin-bottom:18px;font-weight:600}
   </div>
   <div class="actions">
     <button class="btn-ghost" id="btnCancel" type="button">ยกเลิก</button>
-    <button class="btn-primary" id="btnSave" type="button" disabled>เพิ่ม</button>
+    <button class="btn-primary" id="btnSave" type="button">เพิ่ม</button>
   </div>
 </dialog>
 
@@ -383,7 +383,7 @@ const dlg = $("#addDialog"), inUrl = $("#inUrl"), inName = $("#inName"),
 
 $("#fab").onclick = () => {
   inUrl.value = ""; inName.value = "";
-  resetPreview(); btnSave.disabled = true;
+  resetPreview();
   dlg.showModal(); inUrl.focus();
 };
 $("#btnCancel").onclick = () => dlg.close();
@@ -398,7 +398,7 @@ let pvTimer;
 function updatePreview(){
   const url = normalizeUrl(inUrl.value);
   const name = inName.value.trim();
-  btnSave.disabled = !(url && name);
+
   clearTimeout(pvTimer);
   if(!url){ resetPreview(); return; }
   pvTimer = setTimeout(() => {
@@ -418,8 +418,7 @@ function updatePreview(){
   }, 350);
 }
 inUrl.addEventListener("input", () => {
-  updatePreview();
-  // เดาชื่อจาก domain ให้อัตโนมัติถ้ายังไม่พิมพ์ชื่อ
+  // เดาชื่อจาก domain ให้อัตโนมัติถ้ายังไม่พิมพ์ชื่อ (ต้องทำก่อน updatePreview)
   if(!inName.dataset.touched){
     const d = domainOf(normalizeUrl(inUrl.value) || "");
     if(d){
@@ -427,16 +426,18 @@ inUrl.addEventListener("input", () => {
       inName.value = guess.charAt(0).toUpperCase() + guess.slice(1);
     }
   }
+  updatePreview();
 });
 inName.addEventListener("input", () => { inName.dataset.touched = "1"; updatePreview(); });
 [inUrl, inName].forEach(el => el.addEventListener("keydown", e => {
-  if(e.key === "Enter" && !btnSave.disabled) btnSave.click();
+  if(e.key === "Enter") btnSave.click();
 }));
 
 btnSave.onclick = () => {
   const url = normalizeUrl(inUrl.value);
   const name = inName.value.trim();
-  if(!url || !name) return;
+  if(!url){ toast("กรอก URL ให้ถูกต้องก่อน เช่น youtube.com"); inUrl.focus(); return; }
+  if(!name){ toast("กรอกชื่อที่จะแสดงก่อน"); inName.focus(); return; }
   apps.push({ name, url });
   save(); render(); dlg.close();
   toast("เพิ่ม " + name + " แล้ว");
